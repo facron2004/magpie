@@ -211,6 +211,49 @@ func TestUsageLedgerRoutes(t *testing.T) {
 	}
 }
 
+// A Step Code call says what was said in it through the route the Requests
+// page opens a row with: its session file's call by the call's own time, and
+// its parts as Pi wrote them (piContent).
+func TestUsageRequestContentStepCode(t *testing.T) {
+	home := sandboxHome(t)
+	if err := os.CopyFS(filepath.Join(home, ".stepcode", "agent", "sessions"),
+		os.DirFS(filepath.Join("..", "sessions", "testdata", "stepcode", "sessions"))); err != nil {
+		t.Fatal(err)
+	}
+	sessions.Reset()
+	t.Cleanup(sessions.Reset)
+	var call sessions.Call
+	for _, c := range sessions.Calls(time.Time{}) {
+		if c.Agent == "stepcode" && c.Tokens.Input == 202 {
+			call = c
+		}
+	}
+	if call.File == "" {
+		t.Fatal("Step Code's call not read from the fixture")
+	}
+	mux := http.NewServeMux()
+	usageRoutes(mux, folderOnly{})
+	ts := func(t time.Time) string { return t.Format(time.RFC3339Nano) }
+	q := url.Values{"agent": {"stepcode"}, "session": {call.Session},
+		"from": {ts(call.Time.Add(-time.Millisecond))}, "to": {ts(call.Time.Add(time.Millisecond))}, "at": {ts(call.Time)}}
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/usage/requests/content?"+q.Encode(), nil))
+	var c contentJSON
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &c) != nil {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	var in, out []string
+	for _, p := range c.Input {
+		in = append(in, p.Text)
+	}
+	for _, p := range c.Output {
+		out = append(out, p.Text)
+	}
+	if !c.Found || !strings.Contains(strings.Join(in, "\n"), "again") || !strings.Contains(strings.Join(out, "\n"), "PONG 2") {
+		t.Fatalf("Step Code's call content: %+v", c)
+	}
+}
+
 // What was said in a request comes from the agent's session file when the
 // row is opened: a call the file has by its time, or a gateway request by the
 // span it took; and why not when it can't be told — no session named, an agent

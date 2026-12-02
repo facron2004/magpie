@@ -1501,12 +1501,22 @@ usage's matcher pairs them in (`AgyStepLongest`, held to `agyStepLongest`
 by `TestAgyStepWindowIsTheMatchers`); two such steps, or none, say no
 session was named. The conversation found is shown as the row's Session ID.
 `ContentAgents` lists the agents whose files say what was said in a call
-(Claude Code, Claude Desktop, Codex, Qoder, Qoder CN, agy); another agent's
-row names them, from that list, and points to the Sessions page when its
-whole conversations are read there (`HasTranscript`). Nothing here is part
-of the call cache or of rowSource, so the request cache keeps its key.
+(Claude Code, Claude Desktop, Codex, Qoder, Qoder CN, agy, Step Code);
+another agent's row names them, from that list, and points to the Sessions
+page when its whole conversations are read there (`HasTranscript`). Step
+Code's calls say what was said in them too, read from the call's place in
+its Pi-format session file (`piContent` in
+[`content_pi.go`](../../internal/sessions/content_pi.go)): the lines from
+where the reply before it ended to its own line's end, the user's words
+and the tools' results since that reply the input, its assistant
+message's thinking, words and tool calls the output, and a compaction's
+summary read from its line by the call after it. Each call keeps that
+place (`Call.File`, `From`, `To`) in the call cache; Step Code's kept none
+before, so `callParseVersions` names stepcode at 1 and the request cache is
+keyed anew. Nothing else here is part of the call cache or of rowSource.
 Verification: `TestContentOfAgy`, `TestFindAgyStep`, `TestContentOfQoder`,
-`TestUsageRequestContentAgy`, `usage-ledger-content.test.cjs`.
+`TestUsageRequestContentAgy`, `TestStepCodeCallContent`,
+`usage-ledger-content.test.cjs`.
 
 The Antigravity desktop app's stable and Insiders stores are read by
 [`antigravity_app.go`](../../internal/sessions/antigravity_app.go):

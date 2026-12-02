@@ -80,7 +80,9 @@ const callCacheVersion = "calls-v15"
 // antigravity 3: a call the vendor's response id names counts once by it,
 // in whichever conversation's database it is (antigravityCallID): a
 // subagent's call was its own and its parent's.
-var callParseVersions = map[string]int{"agy": 2, "antigravity": 3, "cindy": 2, "codex": 3, "pi": 1, "raft": 1, "zcode": 4}
+// stepcode 1: a call keeps where it is in its file, for what was said in
+// it (ContentOf, piContent).
+var callParseVersions = map[string]int{"agy": 2, "antigravity": 3, "cindy": 2, "codex": 3, "pi": 1, "raft": 1, "stepcode": 1, "zcode": 4}
 
 // CallCacheVersion is callCacheVersion and callParseVersions, for a cache
 // of what is made of the calls (usage's requests-v1.bin and heatmap): a
@@ -615,6 +617,7 @@ type callDiskState struct {
 	PiCwd               string
 	PiSince             time.Time
 	PiProvider, PiModel string
+	PiLastEnd           int64
 	// Grok Build's carry (grokCallCarry), flat: GrokOn when there is one
 	GrokOn    bool
 	GrokSince time.Time
@@ -634,7 +637,7 @@ func diskCallState(s *callFile) callDiskState {
 		d.Dsh, _ = json.Marshal(s.Dsh)
 	}
 	if p := s.Pi; p != nil {
-		d.PiOn, d.PiHeader, d.PiCwd, d.PiSince, d.PiProvider, d.PiModel = true, p.Header, p.Cwd, p.Since, p.Provider, p.Model
+		d.PiOn, d.PiHeader, d.PiCwd, d.PiSince, d.PiProvider, d.PiModel, d.PiLastEnd = true, p.Header, p.Cwd, p.Since, p.Provider, p.Model, p.LastEnd
 	}
 	if g := s.Grok; g != nil {
 		d.GrokOn, d.GrokSince, d.GrokModel, d.GrokAsked = true, g.Since, g.Model, g.Asked
@@ -655,7 +658,7 @@ func (s callDiskState) restore() *callFile {
 		}
 	}
 	if s.PiOn {
-		st.Pi = &piCarry{s.PiHeader, s.PiCwd, s.PiSince, s.PiProvider, s.PiModel}
+		st.Pi = &piCarry{Header: s.PiHeader, Cwd: s.PiCwd, Since: s.PiSince, Provider: s.PiProvider, Model: s.PiModel, LastEnd: s.PiLastEnd}
 	}
 	if s.GrokOn {
 		st.Grok = &grokCallCarry{Since: s.GrokSince, Model: s.GrokModel, Asked: s.GrokAsked}

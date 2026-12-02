@@ -109,6 +109,8 @@ func ContentOf(c Call) (Content, error) {
 		err = errNoPlace
 	case c.Agent == "codex":
 		err = codexContent(c, out.add)
+	case c.Agent == "stepcode":
+		err = piContent(c, out.add)
 	default:
 		err = claudeContent(c, out.add)
 	}

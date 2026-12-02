@@ -113,6 +113,9 @@ type piCarry struct {
 	Cwd             string
 	Since           time.Time
 	Provider, Model string
+	// LastEnd is where the last reply's line ended: a call's content is
+	// read from there to its own line's end (content_pi.go).
+	LastEnd int64
 }
 
 // piCallsBegin starts a session file read from its start.
@@ -157,10 +160,30 @@ func readPiCallLine(st *callFile, b []byte) {
 			p.Provider, p.Model = m.Provider, m.Model
 		}
 	}
-	if c, ok := piCall(st, st.Agent, l, p.Provider, p.Model); ok && !c.Time.Before(p.Since) {
+	if c, ok := piCall(st, st.Agent, l, p.Provider, p.Model); ok {
 		c.Cwd = st.str(p.Cwd)
-		st.Calls = append(st.Calls, c)
+		c.File, c.From, c.To = st.Path, p.LastEnd, st.End
+		if !c.Time.Before(p.Since) {
+			st.Calls = append(st.Calls, c)
+		}
 	}
+	switch {
+	case l.Type == "compaction" || l.Type == "branch_summary":
+		// the summary is what the next call is given in place of the
+		// history: from its line, the next call reads it, not the history
+		p.LastEnd = st.At
+	case piReply(l):
+		p.LastEnd = st.End
+	}
+}
+
+// piReply is whether a line is a reply, after which the next call's asking
+// begins: an assistant message, or a usage entry that is a call of its own.
+func piReply(l piCallLine) bool {
+	if l.Message != nil && l.Message.Role == "assistant" {
+		return true
+	}
+	return l.Type == "usage" || l.Type == "model_usage"
 }
 
 // piCall is an entry as a call, on the provider and model in use for the

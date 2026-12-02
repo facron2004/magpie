@@ -10,12 +10,14 @@ import (
 // contentAgents are the agents whose session files say what was said in
 // each of their calls, where ContentOf finds it: Claude Code's, Claude
 // Desktop's, Qoder's and Qoder CN's lines (Claude Code's shape, ccCallAgent),
-// Codex's rollouts, and Antigravity CLI's (agy's) transcripts, one step a
+// Codex's rollouts, Antigravity CLI's (agy's) transcripts, one step a
 // call (wodtroz on X: Usage → Requests said magpie read the files of Claude
 // Code, Claude Desktop and Codex only, where the Sessions page read agy's
-// whole conversations). Other agents' files are read whole on the Sessions
-// page (HasTranscript), but not yet told apart by the call.
-var contentAgents = []string{"claude", "claude-desktop", "codex", "qoder", "qoder-cn", "agy"}
+// whole conversations), and Step Code's Pi-format sessions, whose calls
+// keep where they are in the file (piContent). Other agents' files are read
+// whole on the Sessions page (HasTranscript), but not yet told apart by the
+// call.
+var contentAgents = []string{"claude", "claude-desktop", "codex", "qoder", "qoder-cn", "agy", "stepcode"}
 
 // ContentAgents are the agents ContentOf reads what was said in a call of,
 // in the order they are named.
